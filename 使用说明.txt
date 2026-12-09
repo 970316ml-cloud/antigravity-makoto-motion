@@ -4,7 +4,7 @@ Antigravity · 结城理独立动效版 使用说明
 一、怎么安装
 ------------
 1. 确保电脑已安装 Node.js（18 或更高版本）。
-2. 直接双击【安装结城理动效版.cmd】即可自动备份原文件并完成安装。
+2. 直接双击【安装结城理动效版.cmd】即可自动备份原文件并完成安装（已在 Windows 版 Antigravity 2.34.0–2.39.0 验证）。
    - 如果 Antigravity 正在运行，安装脚本会自动重启客户端使主题生效。
    - 如果你的客户端装在自定义路径，或电脑里有多个 Antigravity，请在 PowerShell 中指定路径运行：
      powershell -ExecutionPolicy Bypass -File .\Install-Theme.ps1 -InstallDir "你的Antigravity目录"
@@ -12,7 +12,7 @@ Antigravity · 结城理独立动效版 使用说明
 二、怎么卸载 / 还原
 -------------------
 - 官方原版 / 第三方社区汉化用户：双击【卸载并恢复原版界面.cmd】，脚本会按安装时的备份把客户端完整还原到安装前的状态。
-- 个人自动维护脚本（AntigravityChineseAuto）用户：双击【恢复纯汉化界面.cmd】，即可退回纯中文界面。
+- 个人自动维护脚本（AntigravityChineseAuto）用户：双击【恢复纯汉化界面.cmd】，即可退回纯中文界面。在共存模式下运行【安装结城理动效版.cmd】时，还会自动修补旧版 AntigravityChineseAuto 的 dist/tray.js 锚点以兼容 2.39.0。
 
 三、使用汉化补丁的注意事项
 --------------------------

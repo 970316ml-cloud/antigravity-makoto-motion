@@ -7,6 +7,16 @@ function Child-Path($parent, $leaf) {
     return $resolved
 }
 
+function Resolve-MaintenanceTarget([string]$root, [string]$relPath) {
+    $rootFull = [IO.Path]::GetFullPath($root).TrimEnd('\', '/')
+    $prefix = $rootFull + [IO.Path]::DirectorySeparatorChar
+    $resolved = [IO.Path]::GetFullPath((Join-Path $rootFull $relPath))
+    if (!$resolved.StartsWith($prefix, [StringComparison]::OrdinalIgnoreCase)) {
+        throw ('Unexpected maintenance target path: ' + $relPath)
+    }
+    return $resolved
+}
+
 function Normalize-DirPath([string]$dirPath) {
     return [IO.Path]::GetFullPath($dirPath).TrimEnd('\', '/')
 }
@@ -227,10 +237,17 @@ try {
             }
             Move-Item -LiteralPath (Child-Path $stage 'makoto-motion') -Destination (Child-Path $maintenance 'makoto-motion')
             $placed.Add('makoto-motion')
-            foreach ($file in @((Join-Path $maintenance 'maintain.cjs'), (Join-Path $maintenance 'update-hook.cjs'), $archive)) {
+            foreach ($file in @((Join-Path $maintenance 'maintain.cjs'), (Join-Path $maintenance 'update-hook.cjs'))) {
                 $name = [IO.Path]::GetFileName($file)
-                $expected = if ($file -eq $archive) { $prepared.candidateSha256 } else { '' }
-                Commit-FileAtomically (Child-Path $stage $name) $file (Child-Path $old $name) $expected $prepared.mode $action
+                Commit-FileAtomically (Child-Path $stage $name) $file (Child-Path $old $name) '' $prepared.mode $action
+            }
+            foreach ($patch in @($prepared.chineseAutoPatches)) {
+                if (-not $patch) { continue }
+                $targetPath = Resolve-MaintenanceTarget $maintenance $patch.targetRel
+                Commit-FileAtomically (Child-Path $stage $patch.stageFile) $targetPath (Child-Path $old $patch.stageFile) $patch.sha256 $prepared.mode $action
+            }
+            if (-not $prepared.delegateToMaintain) {
+                Commit-FileAtomically (Child-Path $stage 'app.asar') $archive (Child-Path $old 'app.asar') $prepared.candidateSha256 $prepared.mode $action
             }
         } else {
             $stageMod = Child-Path $stage 'makoto-motion'
@@ -255,6 +272,27 @@ try {
             }
         }
         if (Test-Path -LiteralPath $txFile) { Remove-Item -LiteralPath $txFile -Force }
+        if ($prepared.mode -eq 'chinese-auto' -and (@($prepared.chineseAutoPatches).Count -gt 0 -or $prepared.delegateToMaintain)) {
+            $warningFile = Join-Path $maintenance 'warning-version.txt'
+            if (Test-Path -LiteralPath $warningFile) {
+                $warnVer = (Get-Content -LiteralPath $warningFile -Raw -Encoding UTF8).Trim()
+                if ($warnVer -eq $prepared.version) {
+                    Remove-Item -LiteralPath $warningFile -Force
+                }
+            }
+        }
+        if ($prepared.mode -eq 'chinese-auto' -and $prepared.delegateToMaintain) {
+            $maintOutput = @(& $node (Join-Path $maintenance 'maintain.cjs') 'Check' $install $maintenance)
+            $maintExit = $LASTEXITCODE
+            $maintResult = $null
+            if ($maintOutput.Count -gt 0) {
+                try { $maintResult = ($maintOutput | Select-Object -Last 1) | ConvertFrom-Json } catch {}
+            }
+            if ($maintExit -ne 0 -or $null -eq $maintResult -or $maintResult.state -ne 'Installed' -or $maintResult.makotoMotion -ne $true) {
+                $detail = if ($maintResult -and $maintResult.message) { $maintResult.message } else { ($maintOutput -join "`n") }
+                throw ('AntigravityChineseAuto maintenance failed after compatibility patch: ' + $detail)
+            }
+        }
     } catch {
         $reopen = $false
         $cleanStage = $false
@@ -321,6 +359,27 @@ try {
         }
         if ($rollbackOk) {
             if (Test-Path -LiteralPath $txFile) { Remove-Item -LiteralPath $txFile -Force }
+        if ($prepared.mode -eq 'chinese-auto' -and (@($prepared.chineseAutoPatches).Count -gt 0 -or $prepared.delegateToMaintain)) {
+            $warningFile = Join-Path $maintenance 'warning-version.txt'
+            if (Test-Path -LiteralPath $warningFile) {
+                $warnVer = (Get-Content -LiteralPath $warningFile -Raw -Encoding UTF8).Trim()
+                if ($warnVer -eq $prepared.version) {
+                    Remove-Item -LiteralPath $warningFile -Force
+                }
+            }
+        }
+        if ($prepared.mode -eq 'chinese-auto' -and $prepared.delegateToMaintain) {
+            $maintOutput = @(& $node (Join-Path $maintenance 'maintain.cjs') 'Check' $install $maintenance)
+            $maintExit = $LASTEXITCODE
+            $maintResult = $null
+            if ($maintOutput.Count -gt 0) {
+                try { $maintResult = ($maintOutput | Select-Object -Last 1) | ConvertFrom-Json } catch {}
+            }
+            if ($maintExit -ne 0 -or $null -eq $maintResult -or $maintResult.state -ne 'Installed' -or $maintResult.makotoMotion -ne $true) {
+                $detail = if ($maintResult -and $maintResult.message) { $maintResult.message } else { ($maintOutput -join "`n") }
+                throw ('AntigravityChineseAuto maintenance failed after compatibility patch: ' + $detail)
+            }
+        }
             $cleanStage = $true
         } else {
             $cleanStage = $false

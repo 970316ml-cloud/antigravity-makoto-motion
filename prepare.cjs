@@ -6,6 +6,7 @@ const assert = require('node:assert/strict');
 const vm = require('node:vm');
 const { AsarArchive } = require('./theme/asar.cjs');
 const { applyMakoto, marker } = require('./theme/patch.cjs');
+const { patchCompatibilityCjs, patchLocalizationEngine, isChineseAutoCompatible } = require('./chinese-auto-compat.cjs');
 
 function sha256File(filePath) {
   return crypto.createHash('sha256').update(fs.readFileSync(filePath)).digest('hex');
@@ -121,6 +122,49 @@ if (mode === 'chinese-auto' && raw.includes('__ANTIGRAVITY_CHINESE_LOCALIZATION_
   assert.ok(read(pure, 'dist/updater.js').includes('__ANTIGRAVITY_CHINESE_UPDATE_START__'));
 }
 
+const chineseAutoPatches = [];
+let delegateToMaintain = false;
+if (mode === 'chinese-auto' && operation === 'install') {
+  const compatPath = path.join(state, 'compatibility.cjs');
+  const enginePath = path.join(state, 'engine', 'localization_engine.js');
+  let compatContent = fs.existsSync(compatPath) ? fs.readFileSync(compatPath, 'utf8') : null;
+  if (compatContent !== null) {
+    const compatRes = patchCompatibilityCjs(compatContent);
+    compatContent = compatRes.content;
+    if (compatRes.changed) {
+      const stagedPath = path.join(stage, 'compatibility.cjs');
+      fs.writeFileSync(stagedPath, compatContent);
+      chineseAutoPatches.push({
+        stageFile: 'compatibility.cjs',
+        targetRel: 'compatibility.cjs',
+        sha256: sha256File(stagedPath)
+      });
+    }
+  }
+  if (fs.existsSync(enginePath)) {
+    const engineRes = patchLocalizationEngine(fs.readFileSync(enginePath, 'utf8'));
+    if (engineRes.changed) {
+      const stagedPath = path.join(stage, 'localization_engine.js');
+      fs.writeFileSync(stagedPath, engineRes.content);
+      chineseAutoPatches.push({
+        stageFile: 'localization_engine.js',
+        targetRel: 'engine/localization_engine.js',
+        sha256: sha256File(stagedPath)
+      });
+    }
+  }
+  if (
+    !themed &&
+    !legacy &&
+    !raw.includes('__ANTIGRAVITY_CHINESE_LOCALIZATION_START__') &&
+    !fs.existsSync(path.join(state, 'disabled')) &&
+    compatContent !== null &&
+    isChineseAutoCompatible(compatContent, live, AsarArchive)
+  ) {
+    delegateToMaintain = true;
+  }
+}
+
 const moduleDir = path.join(stage, 'makoto-motion');
 fs.cpSync(path.join(__dirname, 'theme'), moduleDir, { recursive: true });
 if (mode === 'chinese-auto') {
@@ -136,40 +180,56 @@ if (fs.existsSync(installsDir)) {
   fs.cpSync(installsDir, path.join(moduleDir, 'installs'), { recursive: true });
 }
 
-const baseBackupRel = path.posix.join('backups', installKey, ver, baseSha256.slice(0, 16), 'app.asar');
-const backup = path.join(moduleDir, baseBackupRel);
-fs.mkdirSync(path.dirname(backup), { recursive: true });
-if (fs.existsSync(backup)) {
-  if (sha256File(backup) !== baseSha256) {
-    throw Error(`检测到备份内容不一致 (${backup})，拒绝静默覆盖已有基底。`);
-  }
-} else {
-  fs.copyFileSync(pure, backup, fs.constants.COPYFILE_EXCL);
-}
-
-const candidate = path.join(stage, 'app.asar');
-fs.copyFileSync(pure, candidate);
-if (operation === 'install') {
-  applyMakoto(candidate, { livePath: live });
-}
-const candidateSha256 = sha256File(candidate);
-
 const stageInstallsDir = path.join(moduleDir, 'installs');
-const stageManifestFile = path.join(stageInstallsDir, `${installKey}.json`);
-if (operation === 'install') {
-  fs.mkdirSync(stageInstallsDir, { recursive: true });
-  fs.writeFileSync(stageManifestFile, JSON.stringify({
-    installDir: normalizedInstall,
-    installKey,
-    version: ver,
-    mode,
-    baseSha256,
-    baseBackupRel,
-    themedSha256: candidateSha256,
-    updatedAt: new Date().toISOString()
-  }, null, 2) + '\n');
-} else {
-  fs.rmSync(stageManifestFile, { force: true });
+let candidateSha256 = null;
+if (!delegateToMaintain) {
+  const baseBackupRel = path.posix.join('backups', installKey, ver, baseSha256.slice(0, 16), 'app.asar');
+  const backup = path.join(moduleDir, baseBackupRel);
+  fs.mkdirSync(path.dirname(backup), { recursive: true });
+  if (fs.existsSync(backup)) {
+    if (sha256File(backup) !== baseSha256) {
+      throw Error(`检测到备份内容不一致 (${backup})，拒绝静默覆盖已有基底。`);
+    }
+  } else {
+    fs.copyFileSync(pure, backup, fs.constants.COPYFILE_EXCL);
+  }
+
+  const candidate = path.join(stage, 'app.asar');
+  fs.copyFileSync(pure, candidate);
+  if (operation === 'install') {
+    applyMakoto(candidate, { livePath: live });
+  }
+  candidateSha256 = sha256File(candidate);
+
+  const stageManifestFile = path.join(stageInstallsDir, `${installKey}.json`);
+  if (operation === 'install') {
+    fs.mkdirSync(stageInstallsDir, { recursive: true });
+    fs.writeFileSync(stageManifestFile, JSON.stringify({
+      installDir: normalizedInstall,
+      installKey,
+      version: ver,
+      mode,
+      baseSha256,
+      baseBackupRel,
+      themedSha256: candidateSha256,
+      updatedAt: new Date().toISOString()
+    }, null, 2) + '\n');
+  } else {
+    fs.rmSync(stageManifestFile, { force: true });
+  }
+
+  const final = read(candidate, 'dist/preload.js');
+  assert.equal(final.includes(marker), operation === 'install');
+  assert.equal(version(candidate), ver);
+  for (const key of ['dist/main.js', 'dist/preload.js', 'dist/customScheme.js']) {
+    const data = read(candidate, key);
+    for (const signature of [oldMarker, 'agy-wallpaper-workshop', 'createWallpaperLibraryPanel', 'antigravity-wallpaper:', 'loadWallpaperSceneEngine']) {
+      assert.ok(!data.includes(signature), key + ' contains ' + signature);
+    }
+  }
+  for (const key of ['dist/updater.js', 'dist/customScheme.js']) {
+    assert.ok(AsarArchive.readFile(candidate, key).equals(AsarArchive.readFile(pure, key)));
+  }
 }
 
 const enabledFile = path.join(moduleDir, 'enabled');
@@ -181,19 +241,6 @@ if (mode === 'standalone') {
 } else {
   if (operation === 'install') fs.writeFileSync(enabledFile, '1\n');
   else fs.rmSync(enabledFile, { force: true });
-}
-
-const final = read(candidate, 'dist/preload.js');
-assert.equal(final.includes(marker), operation === 'install');
-assert.equal(version(candidate), ver);
-for (const key of ['dist/main.js', 'dist/preload.js', 'dist/customScheme.js']) {
-  const data = read(candidate, key);
-  for (const signature of [oldMarker, 'agy-wallpaper-workshop', 'createWallpaperLibraryPanel', 'antigravity-wallpaper:', 'loadWallpaperSceneEngine']) {
-    assert.ok(!data.includes(signature), key + ' contains ' + signature);
-  }
-}
-for (const key of ['dist/updater.js', 'dist/customScheme.js']) {
-  assert.ok(AsarArchive.readFile(candidate, key).equals(AsarArchive.readFile(pure, key)));
 }
 
 if (mode === 'chinese-auto') {
@@ -222,6 +269,8 @@ console.log(JSON.stringify({
   version: ver,
   mode,
   hasMaintenance: mode === 'chinese-auto',
+  delegateToMaintain,
+  chineseAutoPatches,
   installDir: normalizedInstall,
   installKey,
   sourceSha256: liveSha256,

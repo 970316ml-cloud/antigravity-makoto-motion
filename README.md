@@ -1,6 +1,6 @@
 # Antigravity · 结城理独立动效版 (Persona 3 Reload Motion Theme)
 
-面向 Windows 版 **Antigravity**（基于 `2.34.0` 验证）的《女神异闻录 3 Reload》结城理（Makoto Yuki）视觉与动效主题包。支持在**官方英文原版**上直接安装，也支持与个人自动汉化脚本 **`AntigravityChineseAuto`** 共存使用。
+面向 Windows 版 **Antigravity**（已在 `2.34.0–2.39.0` 验证）的《女神异闻录 3 Reload》结城理（Makoto Yuki）视觉与动效主题包。支持在**官方英文原版**上直接安装，也支持与个人自动汉化脚本 **`AntigravityChineseAuto`** 共存使用。
 
 ![P3R 水花与会话切换预览](./P3R水花60fps预览.gif)
 
@@ -28,7 +28,7 @@
 ## 安装与卸载（Windows）
 
 ### 1. 环境要求
-- **Windows 版 Antigravity**（已在 `2.34.0` 验证）
+- **Windows 版 Antigravity**（已在 `2.34.0–2.39.0` 验证）
 - **Node.js 18 或更高版本**（若电脑尚未安装 Node.js，可在终端运行 `winget install OpenJS.NodeJS.LTS` 安装）
 
 ### 2. 一键安装
@@ -53,8 +53,8 @@
 
 | 你的客户端类型 | 支持状态 | 使用注意事项 |
 | --- | --- | --- |
-| **Windows 官方英文原版（`2.34.0`）** | 已完整验证 | 直接双击 `安装结城理动效版.cmd` 即可；卸载双击 `卸载并恢复原版界面.cmd` 恢复原版。 |
-| **个人自动汉化脚本 `AntigravityChineseAuto`（`2.34.0`）** | 已完整验证 | 仅当客户端装在默认路径 `%LOCALAPPDATA%\Programs\antigravity` 且配有该维护脚本时自动启用共存模式；卸载双击 `恢复纯汉化界面.cmd` 恢复纯中文界面。 |
+| **Windows 官方英文原版（`2.34.0–2.39.0`）** | 已完整验证 | 直接双击 `安装结城理动效版.cmd` 即可；卸载双击 `卸载并恢复原版界面.cmd` 恢复原版。 |
+| **个人自动汉化脚本 `AntigravityChineseAuto`（`2.34.0–2.39.0`）** | 已完整验证 | 仅当客户端装在默认路径 `%LOCALAPPDATA%\Programs\antigravity` 且配有该维护脚本时自动启用共存模式；共存安装会自动升级旧版 `AntigravityChineseAuto` 的 `dist/tray.js` 锚点以兼容 `2.39.0`，卸载双击 `恢复纯汉化界面.cmd` 恢复纯中文界面。 |
 | **第三方社区汉化补丁（直接修改 `app.asar` 的方案）** | 离线仿真验证 | 请在**干净的汉化状态**下安装本主题，卸载时会还原回该汉化版本。**注意**：以后升级第三方汉化补丁前，请先双击 `卸载并恢复原版界面.cmd` 卸载本主题，升级完汉化后再重新安装主题，不要在已装主题的状态下直接拿第三方补丁硬覆盖（安装器检测到文件被外部混改会拒绝执行，以防改坏客户端）。 |
 
 ---
@@ -84,6 +84,7 @@ antigravity-makoto-motion/
 ├── 使用说明.txt                   # 简明文本版使用说明
 ├── Install-Theme.ps1              # 安装、备份、回滚与卸载主脚本
 ├── prepare.cjs                    # 主题打包、备份校验与文件完整性检查脚本
+├── chinese-auto-compat.cjs        # AntigravityChineseAuto 2.39.0+ 托盘锚点兼容修补模块
 ├── build-helper.ps1               # 从源码重新编译 WindowTransitions.exe 的脚本
 ├── window-hook.cjs                # 自动汉化模式下的窗口事件挂载辅助
 ├── update-extension.txt           # 自动汉化模式下的更新衔接模板
