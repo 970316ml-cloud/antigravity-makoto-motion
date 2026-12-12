@@ -1,10 +1,12 @@
 (() => {
   'use strict';
-  if ((typeof isRemoteWindow !== 'undefined' && isRemoteWindow) || window.top !== window || location.protocol !== 'https:' ||
-      location.hostname !== '127.0.0.1') return;
+  if ((typeof isRemoteWindow !== 'undefined' && isRemoteWindow) || window.top !== window ||
+      !/^https?:$/.test(location.protocol) || location.hostname !== '127.0.0.1') return;
   const { webFrame } = require('electron');
   const paragraph = '[data-testid="agent-response"] [data-markdown-root] > p';
-  const bubbleSelector = '[data-testid="user-message-bubble"], [data-testid="planner-response-text"], [data-testid="agent-response"] [data-step-list] > div';
+  const reply = ':is([data-testid="planner-response-text"], [data-testid="agent-response"] [data-step-list] > div)';
+  const bubbleSelector = '[data-testid="user-message-bubble"], ' + reply;
+  const markdown = reply + ' > [data-markdown-root], ' + reply + ' > .contents > [data-markdown-root]';
 
   function butterfly() {
     const body = document.createElement('span');
@@ -14,6 +16,28 @@
   }
   function mark(p) {
     p.toggleAttribute('data-makoto-long-prose', p.textContent.trim().length >= 320);
+  }
+  function localizeHome(home) {
+    const heading = home.querySelector('.home-greeting-title');
+    const text = heading?.firstChild;
+    if (text?.nodeType === 3 && !text.nextSibling) {
+      const source = text.data;
+      const translated = source
+        .replace(/^Welcome back(?:, (.+))?\. Where should we pick up\?$/, (_, name) =>
+          (name ? '欢迎回来，' + name : '欢迎回来') + '\n从哪儿接着聊？')
+        .replace(/^Good to see you(?:, (.+))?\. What's next\?$/, (_, name) =>
+          (name ? '又见面了，' + name : '又见面了') + '\n接下来想做什么？')
+        .replace(/^Hey (.+), what should we build today\?$/, (_, name) =>
+          (name === 'there' ? '你好' : '你好，' + name) + '\n今天一起做点什么？');
+      if (source !== translated) text.data = translated;
+      heading.toggleAttribute('data-makoto-welcome', translated.includes('\n'));
+    }
+    const bar = home.querySelector('[data-testid="input-box-bottom-toolbar"]');
+    if (!bar) return;
+    const device = bar.querySelector('[data-testid="location-selector-trigger"] > .truncate');
+    const checkout = bar.querySelector('[aria-label="选择环境"] > .truncate');
+    if (device?.textContent === 'This Computer') device.textContent = '本机';
+    if (checkout?.textContent === 'Local Checkout') checkout.textContent = '本地工作区';
   }
   function drawP3Splash(ctx, w, h, t, cfg) {
     const ox = cfg.ox, oy = cfg.oy, baseR = cfg.baseR;
@@ -317,6 +341,19 @@
     const reduced = matchMedia('(prefers-reduced-motion: reduce)');
     const portraitUrl = /* MAKOTO_PORTRAIT */;
     let portrait, cachedPortrait = null, dive, sweep, conversation, entrance, pendingEntrance = false, transitionRaf = 0;
+    let calendar, clockTimer;
+    function updateCalendar() {
+      clearTimeout(clockTimer);
+      if (!calendar?.isConnected || document.hidden) return;
+      const now = new Date();
+      const pad = value => String(value).padStart(2, '0');
+      const date = pad(now.getMonth() + 1) + '/' + pad(now.getDate());
+      if (calendar.textContent !== date) calendar.textContent = date;
+      calendar.dataset.weekday = calendar.lang === 'zh' ? '周' + '日一二三四五六'[now.getDay()] :
+        ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'][now.getDay()];
+      calendar.dataset.clock = pad(now.getHours()) + ':' + pad(now.getMinutes());
+      clockTimer = setTimeout(updateCalendar, 60000 - now.getSeconds() * 1000 - now.getMilliseconds());
+    }
     let pendingFrom = null, hydrationLockUntil = 0, needsContentReveal = false, expectedCascadeId = null;
     let splashSeed = 1, chatSplash = null, settingsSplash = null;
     const chatAnims = [];
@@ -528,6 +565,7 @@
     reduced.addEventListener('change', playPortrait);
     function syncVisibility() {
       cancelAnimationFrame(resumeFrame);
+      updateCalendar();
       root.setAttribute('data-makoto-paused', '');
       playPortrait();
       if (!document.hidden) {
@@ -592,7 +630,27 @@
     }
     function syncPortrait() {
       const feat = detectFeaturePage();
-      const isHome = Boolean(area?.querySelector('.agy-home'));
+      const home = area?.querySelector('.agy-home');
+      const isHome = Boolean(home);
+      if (home && layer) {
+        const chinese = document.documentElement.lang.startsWith('zh') ||
+          /新建会话|开启新会话/.test(document.querySelector('[data-testid="new-conversation-button"]')?.textContent) ||
+          !!home.querySelector('[data-testid="add-context-button"][aria-label="添加上下文"]');
+        if (chinese) localizeHome(home);
+        const lang = chinese ? 'zh' : 'en';
+        if (calendar?.parentNode !== layer || calendar.lang !== lang) {
+          calendar?.remove();
+          calendar = document.createElement('time');
+          calendar.setAttribute('data-makoto-calendar', '');
+          calendar.lang = lang;
+          layer.append(calendar);
+          updateCalendar();
+        }
+      } else if (calendar) {
+        clearTimeout(clockTimer);
+        calendar.remove();
+        calendar = null;
+      }
       const route = !feat && (isHome ? 'home' : (location.pathname.startsWith('/c/') ? location.pathname : null));
       const viewKey = getMainViewKey();
       if (viewKey !== conversation) {
@@ -651,6 +709,10 @@
       if (modal !== settingsModal) {
         cancelSettingsAnims();
         settingsModal = modal;
+        modal.addEventListener('click', event => {
+          // Switching an already mounted panel can change only class and style.
+          if (event.target.closest('[data-testid^="settings-nav-item-"]')) requestAnimationFrame(syncSettingsDive);
+        }, true);
         settingsHeader = null;
         settingsCanvas = null;
         settingsSplash = null;
@@ -675,23 +737,25 @@
       } else if (settingsWater && !settingsWater.isConnected) {
         modal.prepend(settingsWater);
       }
-      const header = modal.querySelector('.max-w-2xl > :first-child:has(h2.text-2xl)');
+      // The hub keeps inactive settings panels mounted with display:none.
+      const header = [...modal.querySelectorAll('.max-w-2xl > :first-child:has(h2.text-2xl)')]
+        .find(node => node.offsetWidth > 0);
       if (header && header !== settingsHeader) {
+        settingsSplash?.cancel();
         settingsHeader = header;
         const elapsed = Math.max(0, performance.now() - settingsClock);
         header.style.setProperty('--mk-sway-delay', '-' + ((elapsed % 5200) / 1000).toFixed(3) + 's');
         header.style.setProperty('--mk-blink-delay', '-' + ((elapsed % 6400) / 1000).toFixed(3) + 's');
-        settingsCanvas = header.querySelector('canvas[data-makoto-settings-dive]');
         if (!settingsCanvas) {
           settingsCanvas = document.createElement('canvas');
           settingsCanvas.setAttribute('data-makoto-settings-dive', '');
           settingsCanvas.setAttribute('aria-hidden', 'true');
-          header.append(settingsCanvas);
+          settingsSplash = createP3Splash(settingsCanvas, { duration: 480, fallbackW: 620, fallbackH: 118 });
         }
-        settingsSplash = createP3Splash(settingsCanvas, { duration: 480, fallbackW: 620, fallbackH: 118 });
+        header.append(settingsCanvas);
       }
       const active = modal.querySelector('[data-testid="settings-sidebar"] .bg-sidebar-secondary')?.getAttribute('data-testid') ||
-                     modal.querySelector('h2.text-2xl')?.textContent?.trim() || null;
+                     header?.querySelector('h2.text-2xl')?.textContent?.trim() || null;
       if (active && settingsTab && active !== settingsTab && canMotion()) {
         cancelSettingsAnims();
         if (header) {
@@ -1066,20 +1130,17 @@
         rail = nav;
         if (rail) { insect = butterfly(); rail.append(insect); }
       }
-      const messages = area?.querySelectorAll('[data-testid="planner-response-text"] > [data-markdown-root], [data-testid="agent-response"] [data-markdown-root]');
-      const bubbles = [];
-      const seenBubbles = new Set();
-      if (messages) {
+      let final;
+      if (area) {
         const convSeed = getConvAvatarSeed();
         let prevAvatar = null;
         let seq = 0;
-        for (const md of messages) {
+        for (const md of area.querySelectorAll(markdown)) {
           const b = md.parentElement;
-          if (!b || seenBubbles.has(b)) continue;
-          seenBubbles.add(b);
-          bubbles.push(b);
+          if (b === final || !md.hasChildNodes()) continue;
+          final = b;
           let assigned = b.getAttribute('data-makoto-avatar');
-          if (!assigned) {
+          if (!assigned || assigned === prevAvatar) {
             let nextIdx = (convSeed + seq) % 5;
             if (String(nextIdx) === prevAvatar) nextIdx = (nextIdx + 1) % 5;
             assigned = String(nextIdx);
@@ -1089,7 +1150,6 @@
           seq++;
         }
       }
-      const final = bubbles[bubbles.length - 1];
       if (final !== latest) {
         latest?.removeAttribute('data-makoto-latest');
         final?.setAttribute('data-makoto-latest', '');

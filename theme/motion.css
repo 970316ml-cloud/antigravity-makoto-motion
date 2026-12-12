@@ -182,26 +182,23 @@ html[data-makoto-ui] .settings-modal-container [data-testid="settings-sidebar"] 
 [data-makoto-chat]:not(:has(.agy-home)) [data-makoto-portrait] {
   opacity: var(--mk-chat-portrait-opacity);
 }
+/* Both sources are 2:3. Reserve the left side for the greeting, even in a tall split pane. */
+[data-makoto-chat]:has(.agy-home) [data-makoto-layer]::before,
 [data-makoto-chat]:has(.agy-home) [data-makoto-portrait] {
-  height: 100%;
-  max-height: 100%;
-  max-width: 100%;
-  object-fit: contain;
-  object-position: right bottom;
+  --mk-home-height: min(100cqh, 102cqw);
+  --mk-home-width: calc(var(--mk-home-height) * 2 / 3);
+  height: var(--mk-home-height);
+  width: var(--mk-home-width);
+  inset: auto min(0px, 55cqw - var(--mk-home-width)) 0 auto;
   opacity: 1;
-  inset-block-end: -8px;
-  filter: drop-shadow(11px -4px 0 rgba(78, 236, 255, 0.26)) brightness(1);
+  filter: drop-shadow(9px -3px 0 rgba(78, 236, 255, 0.23));
 }
-@container makoto-chat (max-width: 620px) {
+@container makoto-chat (max-width: 480px) {
+  [data-makoto-chat]:has(.agy-home) [data-makoto-layer]::before,
   [data-makoto-chat]:has(.agy-home) [data-makoto-portrait] {
-    height: 72%;
-    right: -10cqw;
-    mask-image: linear-gradient(90deg, transparent 38%, #000 70%);
-  }
-}
-@container makoto-chat (max-width: 380px) {
-  [data-makoto-chat]:has(.agy-home) [data-makoto-portrait] {
-    opacity: .42;
+    --mk-home-height: min(100cqh, 120cqw);
+    right: min(0px, 68cqw - var(--mk-home-width));
+    mask-image: linear-gradient(90deg, transparent 13%, #000 49%);
   }
 }
 
@@ -258,7 +255,7 @@ html[data-makoto-paused] [data-makoto-latest]::before { animation-play-state: pa
   73% { transform: translate(4px,2px) rotate(-7deg); }
 }
 @media (prefers-reduced-motion: no-preference) {
-  [data-makoto-chat] :is([data-makoto-latest],[data-testid="planner-response-text"]:hover,[data-testid="agent-response"] [data-step-list] > div:hover):has(> [data-markdown-root]:not(:empty))::after {
+  [data-makoto-chat] [data-makoto-avatar]:is([data-makoto-latest], :hover):has(> [data-markdown-root]:not(:empty))::after {
     animation: makoto-blink 5.6s step-end infinite;
   }
   [data-makoto-chat] [data-makoto-latest]:has(> [data-markdown-root]:not(:empty))::before {

@@ -15,6 +15,9 @@
   --mk-cyan: #00d5ec;
   --mk-back: #e5effd;
   --mk-slope: #b8d9f8;
+  --mk-surf: #dceeff;
+  --mk-current: rgb(48 137 230 / 11%);
+  --mk-caption: #355c86;
   --mk-hero: url(makoto:portrait);
   --mk-native-code-bg: var(--mk-paper);
   --mk-native-code-ink: var(--mk-ink);
@@ -28,6 +31,9 @@
   --mk-accent: #72dcff;
   --mk-back: #0c1932;
   --mk-slope: #182e51;
+  --mk-surf: #152e56;
+  --mk-current: rgb(107 211 255 / 11%);
+  --mk-caption: #b4d8fb;
 }
 [data-makoto-chat] [data-makoto-layer] {
   background: linear-gradient(116deg, var(--mk-paper) 0 66%, var(--mk-back) 66% 85%, var(--mk-slope) 85% 86%, var(--mk-back) 86%);
@@ -43,9 +49,12 @@
   background: linear-gradient(90deg, var(--mk-paper) 45%, transparent 94%);
 }
 [data-makoto-chat]:has(.agy-home) [data-makoto-layer] {
+  container: makoto-stage / size;
   background:
-    linear-gradient(115deg, transparent 0 57%, #6dd8f4 57% 57.45%, transparent 57.45% 100%),
-    linear-gradient(115deg, var(--mk-paper) 0 59%, #2487ee 59% 73%, #1465cb 73% 76%, #12469c 76% 100%);
+    radial-gradient(ellipse 44% 79% at 2% 84%, transparent 65%, var(--mk-current) 65.15%, transparent 65.4% 72%, var(--mk-current) 72.2%, transparent 72.5%),
+    linear-gradient(115deg, transparent 53%, var(--mk-current) 53% 55%, transparent 55% 56%, #61dbfa 56% 56.4%, transparent 56.4%),
+    linear-gradient(115deg, transparent 58%, #268ef5 58% 72%, #1058bc 72% 75%, #123e98 75%),
+    linear-gradient(155deg, var(--mk-surf), var(--mk-paper) 34% 62%, var(--mk-surf));
 }
 [data-makoto-chat]:has(.agy-home) [data-makoto-layer]::before {
   background: var(--mk-hero) right bottom / contain no-repeat;
@@ -53,14 +62,45 @@
 }
 [data-makoto-chat]:has(.agy-home) [data-makoto-layer]::after {
   inset: auto auto 0 0;
-  width: 42%;
-  height: 31%;
-  background: radial-gradient(circle, var(--mk-accent) .8px, transparent 1px) 0 0 / 7px 7px;
-  mask-image: linear-gradient(35deg, #000, transparent 62%);
-  opacity: .22;
+  width: 48%;
+  height: 36%;
+  background: radial-gradient(circle, var(--mk-accent) 1px, transparent 1.25px) 0 0 / 8px 8px;
+  mask-image: linear-gradient(35deg, #000, transparent 57%);
+  opacity: .24;
+}
+[data-makoto-calendar] {
+  position: absolute;
+  inset: clamp(22px, 4.8vh, 60px) auto auto calc(6% + 14px);
+  display: flex;
+  align-items: center;
+  gap: .4em;
+  color: var(--mk-ink);
+  font: italic 900 clamp(24px, 2.8cqw, 36px)/1 "Arial", sans-serif;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -.06em;
+  &::before {
+    content: attr(data-weekday);
+    order: 1;
+    color: white;
+    background: linear-gradient(110deg, #124796 76%, #1360c3 76%);
+    border-bottom: 2px solid #4deafa;
+    padding: .42em 1.05em .4em .92em;
+    clip-path: polygon(14% 0,100% 0,86% 100%,0 100%);
+    font: 750 clamp(12px, 1.15cqw, 14px)/1.2 system-ui, sans-serif;
+    letter-spacing: .045em;
+  }
+  &::after {
+    content: attr(data-clock);
+    order: 2;
+    color: var(--mk-caption);
+    font: 650 clamp(13px, 1.27cqw, 16px)/1 "Consolas", monospace;
+    letter-spacing: .015em;
+    background: repeating-linear-gradient(112deg, var(--mk-accent) 0 2px, transparent 2px 5px) right center / 15px 75% no-repeat;
+    padding-inline-end: 26px;
+  }
 }
 [data-makoto-chat] [data-testid="home-greeting"] {
-  width: 46%;
+  width: 45%;
   align-self: flex-start;
   align-items: flex-start;
   margin-inline-start: 6%;
@@ -68,37 +108,102 @@
 [data-makoto-chat] [data-testid="home-greeting"]::before {
   content: "";
   display: block;
-  width: min(90%, 238px);
+  width: min(90%, clamp(156px, 19cqw, 238px));
   aspect-ratio: 1016 / 307;
   background: url(makoto:nameplate) left center / contain no-repeat;
-  margin-bottom: 16px;
+  margin-bottom: clamp(12px, 1.7cqw, 22px);
 }
 [data-makoto-chat] .home-greeting-mark { display: none; }
 [data-makoto-chat] .home-greeting-title {
+  margin-block: 0;
+  max-width: 100%;
   text-align: start;
   text-wrap: balance;
+  overflow-wrap: anywhere;
   color: var(--mk-ink);
-  font-size: clamp(24px, 3.2cqw, 47px);
-  line-height: 1.12;
+  font-size: clamp(22px, 3.1cqw, 47px);
+  line-height: 1.18;
   font-weight: 650;
   letter-spacing: -.035em;
 }
+[data-makoto-chat] .home-greeting-title[data-makoto-welcome] {
+  color: var(--mk-caption);
+  white-space: pre-line;
+  text-wrap: wrap;
+  font-size: clamp(15px, 1.8cqw, 23px);
+  line-height: 1.85;
+  letter-spacing: .04em;
+  font-weight: 500;
+  &::first-line {
+    font-size: clamp(25px, 3.84cqw, 56px);
+    font-weight: 760;
+    color: var(--mk-ink);
+    line-height: 1.45;
+    letter-spacing: -.028em;
+  }
+  &::after {
+    content: "";
+    display: block;
+    width: clamp(70px, 8.5cqw, 126px);
+    height: 4px;
+    margin-top: clamp(12px, 1.6cqw, 26px);
+    background: linear-gradient(90deg, var(--mk-accent) 67%, transparent 67% 72%, #1ebfdf 72% 85%, transparent 85% 90%, #59e6f3 90%);
+    transform: skewX(-28deg);
+  }
+}
 [data-makoto-chat] .surface-composer {
+  --color-foreground: var(--mk-ink);
+  --color-secondary-foreground: var(--mk-caption);
   background: var(--mk-field) !important;
   border: 1px solid var(--mk-edge);
-  border-radius: 12px;
-  box-shadow: 0 6px 18px rgb(10 32 73 / 12%);
-}
-[data-makoto-chat] .surface-composer:focus-within {
-  border-color: var(--mk-accent);
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--mk-accent) 23%, transparent);
-}
-[data-makoto-chat] .surface-composer-card {
-  color: var(--mk-text);
-  background: var(--mk-field) !important;
-  backdrop-filter: none !important;
-  border-radius: 10px;
-  border-inline-start: 3px solid var(--mk-accent);
+  border-radius: 6px 16px 6px 6px !important;
+  box-shadow: 0 3px 0 #236ac5, 0 12px 24px rgb(9 41 94 / 15%) !important;
+  &:focus-within {
+    border-color: var(--mk-accent);
+    box-shadow: 0 3px 0 #18c8e7, 0 0 0 2px color-mix(in srgb, var(--mk-accent) 25%, transparent), 0 12px 24px rgb(9 41 94 / 17%) !important;
+  }
+  & [data-testid="input-box-bottom-toolbar"] {
+    border-radius: 5px 14px 0 0;
+    padding-inline-start: 8px;
+    background: linear-gradient(114deg, var(--mk-back) 76%, var(--mk-surf) 76% 86%, var(--mk-back) 86%);
+    border-block-end: 1px solid color-mix(in srgb, var(--mk-edge) 65%, transparent);
+    & button:not(:disabled) {
+      color: var(--mk-text);
+      font-weight: 550;
+      border-radius: 4px;
+      &:hover, &[aria-expanded="true"] { color: var(--mk-accent); background-color: var(--mk-field); }
+    }
+    & button:not(:disabled) > svg:first-child { color: var(--mk-accent); }
+  }
+  & .surface-composer-card {
+    color: var(--mk-text);
+    background: var(--mk-field) !important;
+    backdrop-filter: none !important;
+    border-radius: 5px 14px 5px 5px !important;
+    padding: 6px 8px 7px;
+    box-shadow: none;
+    & [data-lexical-placeholder] { color: var(--mk-caption); opacity: .9; }
+    & [contenteditable="true"] { color: var(--mk-ink); caret-color: var(--mk-accent); }
+  }
+  & .agy-composer-footer {
+    border-top: 1px solid color-mix(in srgb, var(--mk-edge) 48%, transparent);
+    padding-block-start: 5px;
+    & :is([data-testid="model-selector-trigger"],[data-testid="permissions-selector-trigger"]) {
+      color: var(--mk-ink);
+      background-color: var(--mk-back);
+      border-radius: 5px !important;
+      &:enabled:is(:hover,[aria-expanded="true"]) { background-color: var(--mk-slope); }
+    }
+    & :is([data-testid="add-context-button"],[aria-label="Record voice memo"]) {
+      color: var(--mk-accent);
+      &:enabled:hover { background: var(--mk-back); }
+    }
+    & [data-testid="voice-live-pill"]:has([data-testid="voice-start-button"]:enabled) {
+      background: linear-gradient(125deg,#1963cf,#0c43a1);
+      box-shadow: inset 0 -2px #31d9f4;
+      color: white;
+    }
+  }
 }
 html[data-makoto-ui] .agy-shell {
   --mk-side: #e9f0fb;
@@ -140,25 +245,22 @@ html[data-makoto-ui] .agy-shell .agy-sidebar-row[data-selected="true"] {
   box-shadow: inset 3px 0 var(--mk-side-ink);
 }
 @container makoto-chat (max-width: 620px) {
-  [data-makoto-chat]:has(.agy-home) [data-makoto-layer]::before {
-    background-size: auto 72%;
-    background-position: right -10cqw bottom;
-    mask-image: linear-gradient(90deg, transparent 38%, #000 70%);
-  }
-  [data-makoto-chat] [data-testid="home-greeting"] { width: 51%; margin-inline-start: 2%; }
+  [data-makoto-calendar] { display: none; }
+  [data-makoto-chat] [data-testid="home-greeting"] { width: 49%; margin-inline-start: 2%; }
   [data-makoto-chat] [data-testid="home-greeting"]::before { margin-bottom: 9px; }
 }
-@container makoto-chat (max-width: 380px) {
-  [data-makoto-chat]:has(.agy-home) [data-makoto-layer]::before { opacity: .42; }
-  [data-makoto-chat] [data-testid="home-greeting"] { width: 70%; }
-  [data-makoto-chat] .home-greeting-title {
-    background: var(--mk-paper);
-    border-radius: 3px;
-  }
+@container makoto-chat (max-width: 480px) {
+  [data-makoto-chat] [data-testid="home-greeting"] { width: 62%; }
+  [data-makoto-chat] .home-greeting-title[data-makoto-welcome]::first-line { font-size: clamp(21px, 6cqw, 25px); }
+  [data-makoto-chat] .surface-composer .surface-composer-card { padding-inline: 4px; }
 }
 @media (max-height: 540px) {
   html[data-makoto-ui] .agy-shell [data-testid="sidebar-navigation-items"]::before { display: none; }
   [data-makoto-chat] [data-testid="home-greeting"]::before { width: 130px; margin-bottom: 2px; }
+  [data-makoto-chat] .home-greeting-title[data-makoto-welcome]::after { display: none; }
+}
+@media (max-height: 670px) {
+  [data-makoto-calendar] { display: none; }
 }
 
 /* Navigation uses the same night-blue palette in both application appearances. */
@@ -220,17 +322,17 @@ html[data-makoto-ui] .agy-shell {
       height: clamp(40px, 6.8vh, 70px);
       border-bottom: 3px solid #54e7ff;
     }
-    & [data-testid="sidebar-navigation-items"] > :is(a,button) {
-      border-radius: 0;
+    & [data-testid="sidebar-navigation-items"] :is([data-testid="automations-button"], [data-testid="plugins-button"], a[href="/customizations"]) {
+      border-radius: 0 4px 4px 0;
       color: #d5e7fa;
-      font-weight: 550;
-      border-inline-start: 2px solid #365b87;
-      padding-inline-start: 10px;
-    }
-    & [data-testid="sidebar-navigation-items"] > :is(a,button):hover {
-      background-color: #223f68;
-      border-inline-start-color: #58e5ff;
-      color: white;
+      font-weight: 580;
+      border-inline-start: 2px solid #3b668f;
+      padding-inline-start: 12px;
+      &:hover {
+        background-color: #223f68;
+        border-inline-start-color: #58e5ff;
+        color: white;
+      }
     }
     & [data-testid="sidebar-navigation-items"] > [data-testid="new-conversation-button"] {
       background: var(--mk-command-plate) left center / 100% 100% no-repeat;
@@ -252,28 +354,29 @@ html[data-makoto-ui] .agy-shell {
     }
     & [data-testid="section-header"] :is(button,svg) { color: #e5f5ff; }
     & [data-testid="project-header"] {
-      border-radius: 0;
-      background-color: #162e53;
-      color: #d4edff;
-      box-shadow: inset 2px 0 #55d6ed;
-      padding-inline-start: 7px;
+      border-radius: 0 5px 5px 0;
+      background: linear-gradient(103deg, #21467b77, #1b385d38);
+      color: #e1efff;
+      box-shadow: inset 2px 0 #5886b7;
+      padding-inline-start: 9px;
       font-weight: 620;
     }
     & [data-testid="project-header"]:hover { background-color: #24446b; }
+    & [data-testid="project-header-icon"] { color: #85dafe; }
     & .agy-sidebar-row {
       color: #e9f4ff;
       border-radius: 2px;
       --row-bg: var(--mk-rail);
     }
-    & .agy-sidebar-row .text-secondary-foreground { color: #d3e2f5; }
+    & .agy-sidebar-row .text-secondary-foreground { color: #cfdef4; }
     & .agy-sidebar-row .text-muted-foreground { color: #adbfda; }
     & .agy-sidebar-row::before {
       content: "";
       pointer-events: none;
       position: absolute;
-      inset: 5px auto 5px 10px;
-      width: 2px;
-      background: #375379;
+      inset: 0 auto 0 -6px;
+      width: 1px;
+      background: #39587b;
     }
     & .agy-sidebar-row:hover { background-color: #203e66; }
     & .agy-sidebar-row:is([data-selected="true"],:focus-within) {
@@ -282,7 +385,13 @@ html[data-makoto-ui] .agy-shell {
       --row-bg: #1c4e91;
     }
     & .agy-sidebar-row[data-selected="true"] .text-secondary-foreground { color: white; font-weight: 650; }
-    & .agy-sidebar-row[data-selected="true"]::before { background: #8befff; }
+    & .agy-sidebar-row[data-selected="true"]::before {
+      inset: calc(50% - 3px) auto auto -9px;
+      width: 7px;
+      height: 7px;
+      background: #8befff;
+      transform: rotate(45deg);
+    }
     & [data-testid="status-unread-dot"] > :last-child {
       background: #6ef1ff;
       border-radius: 1px;
@@ -336,7 +445,9 @@ html[data-makoto-ui] .agy-shell {
   & [data-testid="user-message-bubble"] :is(.text-foreground,.text-secondary-foreground) { color: #173956; }
   & [data-testid="user-message-bubble"] button { color: #164f91; }
 
-  & :is([data-testid="planner-response-text"], [data-testid="agent-response"] [data-step-list] > div):where(:has(> [data-markdown-root]:not(:empty))) {
+  & [data-makoto-avatar]:where(:has(> [data-markdown-root]:not(:empty))) {
+    /* In 2.40 the Markdown parent is a display:contents wrapper. */
+    display: block;
     position: relative;
     isolation: isolate;
     inline-size: fit-content;
@@ -395,24 +506,9 @@ html[data-makoto-ui] .agy-shell {
     color: var(--mk-accent); border-radius: 3px;
   }
   & [data-testid="cascade-system-message-toolbar"] button:hover { background: var(--mk-slope); }
-  & .surface-composer {
-    border-radius: 4px 13px 4px 4px !important;
-    box-shadow: 2px 3px 0 color-mix(in srgb, var(--mk-accent) 52%, transparent) !important;
-  }
-  & .surface-composer:focus-within { outline: 2px solid var(--mk-accent); outline-offset: 1px; }
-  & .surface-composer-card {
-    border-radius: 2px 10px 2px 2px !important;
-    border-inline-start-width: 4px;
-  }
-  & .agy-composer-footer { border-top: 1px solid color-mix(in srgb, var(--mk-edge) 65%, transparent); }
-  & .agy-composer-footer :is([data-testid="model-selector-trigger"],[data-testid="permissions-selector-trigger"]) {
-    color: var(--mk-ink);
-    background: var(--mk-back);
-    border-radius: 3px !important;
-  }
 }
 @container makoto-chat (max-width: 550px) {
-  [data-makoto-chat] :is([data-testid="planner-response-text"], [data-testid="agent-response"] [data-step-list] > div):where(:has(> [data-markdown-root]:not(:empty))) {
+  [data-makoto-chat] [data-makoto-avatar]:where(:has(> [data-markdown-root]:not(:empty))) {
     padding: 11px 13px 11px 45px;
     &::after { width: 29px; height: 29px; left: 8px; }
   }
@@ -434,7 +530,7 @@ html[data-makoto-ui] .agy-shell {
     & :is(span, svg) { color: var(--mk-accent); }
     &:is(:hover, :focus-visible, [aria-expanded="true"]) { background: var(--mk-slope); }
   }
-  & :is([data-testid="planner-response-text"], [data-testid="agent-response"] [data-step-list] > div):has(
+  & [data-makoto-avatar]:has(
     > [data-markdown-root] > :is(h1,h2,h3,h4,h5,h6,ul,ol,blockquote),
     > [data-markdown-root] > p ~ p, > [data-markdown-root] > [data-makoto-long-prose],
     > [data-markdown-root] table, > [data-markdown-root] pre) {

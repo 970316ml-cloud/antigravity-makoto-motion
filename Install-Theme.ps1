@@ -1,5 +1,6 @@
-﻿param([switch]$Restore, [string]$InstallDir = '')
+﻿param([switch]$Restore, [string]$InstallDir = '', [switch]$OnNextStart)
 $ErrorActionPreference = 'Stop'
+[Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
 
 function Child-Path($parent, $leaf) {
     $resolved = [IO.Path]::GetFullPath((Join-Path $parent $leaf))
@@ -92,6 +93,7 @@ $chineseRoot = Join-Path $env:LOCALAPPDATA 'Programs\AntigravityChineseAuto'
 $isChineseAuto = ($install -ieq $managedChineseInstall) -and
     (Test-Path -LiteralPath (Join-Path $chineseRoot 'maintain.cjs')) -and
     (Test-Path -LiteralPath (Join-Path $chineseRoot 'update-hook.cjs'))
+if ($OnNextStart -and ($Restore -or !$isChineseAuto)) { throw '-OnNextStart requires an existing ChineseAuto theme installation.' }
 
 if ($isChineseAuto) {
     $maintenance = Normalize-DirPath (Resolve-Path -LiteralPath $chineseRoot).Path
@@ -197,7 +199,7 @@ try {
     }
     $stage = Child-Path $maintenance ('.makoto-stage-' + $token)
     New-Item -ItemType Directory -Path $old -Force | Out-Null
-    $action = if ($Restore) { 'restore' } else { 'install' }
+    $action = if ($Restore) { 'restore' } elseif ($OnNextStart) { 'defer' } else { 'install' }
     if ($isChineseAuto) {
         $report = & $node (Join-Path $PSScriptRoot 'prepare.cjs') $action $stage $install
     } else {
@@ -206,7 +208,7 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Could not build this version.' }
     $prepared = ($report | Select-Object -Last 1) | ConvertFrom-Json
     $active = @(Get-Client)
-    if ($active.Count) {
+    if ($active.Count -and !$OnNextStart) {
         if ($prepared.quit) {
             Start-Process $exe -WorkingDirectory $install -ArgumentList $prepared.quit -WindowStyle Hidden
         } else {
@@ -246,7 +248,7 @@ try {
                 $targetPath = Resolve-MaintenanceTarget $maintenance $patch.targetRel
                 Commit-FileAtomically (Child-Path $stage $patch.stageFile) $targetPath (Child-Path $old $patch.stageFile) $patch.sha256 $prepared.mode $action
             }
-            if (-not $prepared.delegateToMaintain) {
+            if (-not $prepared.delegateToMaintain -and !$OnNextStart) {
                 Commit-FileAtomically (Child-Path $stage 'app.asar') $archive (Child-Path $old 'app.asar') $prepared.candidateSha256 $prepared.mode $action
             }
         } else {
@@ -266,6 +268,18 @@ try {
             Commit-FileAtomically (Child-Path $stage 'app.asar') $archive (Child-Path $old 'app.asar') $prepared.candidateSha256 $prepared.mode $action
         }
 
+        if ($prepared.mode -eq 'chinese-auto' -and $prepared.delegateToMaintain) {
+            $maintOutput = @(& $node (Join-Path $maintenance 'maintain.cjs') 'Check' $install $maintenance)
+            $maintExit = $LASTEXITCODE
+            $maintResult = $null
+            if ($maintOutput.Count -gt 0) {
+                try { $maintResult = ($maintOutput | Select-Object -Last 1) | ConvertFrom-Json } catch {}
+            }
+            if ($maintExit -ne 0 -or $null -eq $maintResult -or $maintResult.state -ne 'Installed' -or $maintResult.makotoMotion -ne $true) {
+                $detail = if ($maintResult -and $maintResult.message) { $maintResult.message } else { ($maintOutput -join "`n") }
+                throw ('AntigravityChineseAuto maintenance failed after compatibility patch: ' + $detail)
+            }
+        }
         foreach ($entry in $txEntries) {
             if ($entry.sameVolBak -and (Test-Path -LiteralPath $entry.sameVolBak)) {
                 Remove-Item -LiteralPath $entry.sameVolBak -Force
@@ -279,18 +293,6 @@ try {
                 if ($warnVer -eq $prepared.version) {
                     Remove-Item -LiteralPath $warningFile -Force
                 }
-            }
-        }
-        if ($prepared.mode -eq 'chinese-auto' -and $prepared.delegateToMaintain) {
-            $maintOutput = @(& $node (Join-Path $maintenance 'maintain.cjs') 'Check' $install $maintenance)
-            $maintExit = $LASTEXITCODE
-            $maintResult = $null
-            if ($maintOutput.Count -gt 0) {
-                try { $maintResult = ($maintOutput | Select-Object -Last 1) | ConvertFrom-Json } catch {}
-            }
-            if ($maintExit -ne 0 -or $null -eq $maintResult -or $maintResult.state -ne 'Installed' -or $maintResult.makotoMotion -ne $true) {
-                $detail = if ($maintResult -and $maintResult.message) { $maintResult.message } else { ($maintOutput -join "`n") }
-                throw ('AntigravityChineseAuto maintenance failed after compatibility patch: ' + $detail)
             }
         }
     } catch {
@@ -309,7 +311,7 @@ try {
                     $restored = $false
                     if ($entry.sameVolBak -and (Test-Path -LiteralPath $entry.sameVolBak) -and ((Get-Sha256 $entry.sameVolBak) -eq $entry.origSha)) {
                         if (Test-Path -LiteralPath $entry.target) {
-                            [IO.File]::Replace($entry.sameVolBak, $entry.target, $null)
+                            [IO.File]::Replace($entry.sameVolBak, $entry.target, [NullString]::Value)
                         } else {
                             [IO.File]::Move($entry.sameVolBak, $entry.target)
                         }
@@ -319,7 +321,7 @@ try {
                         [IO.File]::Copy($entry.stageOld, $recTmp, $true)
                         if ((Get-Sha256 $recTmp) -eq $entry.origSha) {
                             if (Test-Path -LiteralPath $entry.target) {
-                                [IO.File]::Replace($recTmp, $entry.target, $null)
+                                [IO.File]::Replace($recTmp, $entry.target, [NullString]::Value)
                             } else {
                                 [IO.File]::Move($recTmp, $entry.target)
                             }
@@ -359,27 +361,6 @@ try {
         }
         if ($rollbackOk) {
             if (Test-Path -LiteralPath $txFile) { Remove-Item -LiteralPath $txFile -Force }
-        if ($prepared.mode -eq 'chinese-auto' -and (@($prepared.chineseAutoPatches).Count -gt 0 -or $prepared.delegateToMaintain)) {
-            $warningFile = Join-Path $maintenance 'warning-version.txt'
-            if (Test-Path -LiteralPath $warningFile) {
-                $warnVer = (Get-Content -LiteralPath $warningFile -Raw -Encoding UTF8).Trim()
-                if ($warnVer -eq $prepared.version) {
-                    Remove-Item -LiteralPath $warningFile -Force
-                }
-            }
-        }
-        if ($prepared.mode -eq 'chinese-auto' -and $prepared.delegateToMaintain) {
-            $maintOutput = @(& $node (Join-Path $maintenance 'maintain.cjs') 'Check' $install $maintenance)
-            $maintExit = $LASTEXITCODE
-            $maintResult = $null
-            if ($maintOutput.Count -gt 0) {
-                try { $maintResult = ($maintOutput | Select-Object -Last 1) | ConvertFrom-Json } catch {}
-            }
-            if ($maintExit -ne 0 -or $null -eq $maintResult -or $maintResult.state -ne 'Installed' -or $maintResult.makotoMotion -ne $true) {
-                $detail = if ($maintResult -and $maintResult.message) { $maintResult.message } else { ($maintOutput -join "`n") }
-                throw ('AntigravityChineseAuto maintenance failed after compatibility patch: ' + $detail)
-            }
-        }
             $cleanStage = $true
         } else {
             $cleanStage = $false

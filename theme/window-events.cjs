@@ -62,7 +62,7 @@ function watchHubWindows(app, { BaseWindow, webContents }) {
     globalThis.__makotoWindowEventsAttached = true;
     const applied = new WeakSet();
     function match(contents) {
-        if (contents.isDestroyed() || !contents.getURL().startsWith('https://127.0.0.1:')) return false;
+        if (contents.isDestroyed() || !/^https?:\/\/127\.0\.0\.1:\d+(?:\/|$)/.test(contents.getURL())) return false;
         const window = BaseWindow.getAllWindows().find(win =>
             !win.isDestroyed() && win.contentView.children.some(view => view.webContents === contents));
         if (!window) return false;

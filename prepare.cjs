@@ -12,7 +12,9 @@ function sha256File(filePath) {
   return crypto.createHash('sha256').update(fs.readFileSync(filePath)).digest('hex');
 }
 
-const [operation, stage, installDirArg, storageDirArg] = process.argv.slice(2);
+const [request, stage, installDirArg, storageDirArg] = process.argv.slice(2);
+const deferred = request === 'defer';
+const operation = deferred ? 'install' : request;
 if (!['install', 'restore'].includes(operation) || !stage || !fs.statSync(stage).isDirectory()) {
   throw Error('Expected install/restore and a staging directory');
 }
@@ -59,6 +61,10 @@ function isCleanArchive(file) {
 const installsDir = path.join(makotoDataDir, 'installs');
 const manifestFile = path.join(installsDir, `${installKey}.json`);
 const manifest = fs.existsSync(manifestFile) ? JSON.parse(fs.readFileSync(manifestFile, 'utf8')) : null;
+if (deferred && (mode !== 'chinese-auto' || !themed || !manifest ||
+    !fs.existsSync(path.join(makotoDataDir, 'enabled')) || fs.existsSync(path.join(state, 'disabled')))) {
+  throw Error('下次启动更新只适用于已启用自动汉化并已安装结城理主题的客户端。');
+}
 
 let pure = null;
 let baseSha256 = null;
@@ -211,7 +217,8 @@ if (!delegateToMaintain) {
       mode,
       baseSha256,
       baseBackupRel,
-      themedSha256: candidateSha256,
+      themedSha256: deferred ? liveSha256 : candidateSha256,
+      pendingThemedSha256: deferred && candidateSha256 !== liveSha256 ? candidateSha256 : undefined,
       updatedAt: new Date().toISOString()
     }, null, 2) + '\n');
   } else {
@@ -257,6 +264,16 @@ if (mode === 'chinese-auto') {
       .replaceAll('wallpaper: info.wallpaper', 'makotoMotion: info.makotoMotion')
       .replaceAll('wallpaper: inspect(archive).wallpaper', 'makotoMotion: inspect(archive).makotoMotion');
   }
+  const installed = "if (mode !== 'Restore' && info.patched && info.updateBound)";
+  const complete = "if (mode !== 'Restore' && info.patched && info.updateBound && !needsMakotoRepair(archive, info))";
+  const prepare = 'const candidate = prepareCandidate(originalSource, workDir);';
+  const prepareOrRepair = 'const candidate = info.patched && info.updateBound ? repairMakoto(archive, workDir, version) : prepareCandidate(originalSource, workDir);';
+  maintenance = maintenance.replace(installed, complete).replace(prepare, prepareOrRepair);
+  assert.ok(maintenance.includes(complete) && maintenance.includes(prepareOrRepair), 'Unexpected ChineseAuto check layout');
+  const commit = 'commitCandidate(archive, candidate, stateDir, originalBytes, originalSource);';
+  const finish = 'if (info.patched && info.updateBound) finishMakotoRepair();';
+  if (!maintenance.includes(finish)) maintenance = maintenance.replace(commit, commit + '\n        ' + finish);
+  assert.ok(maintenance.includes(finish), 'Unexpected ChineseAuto commit layout');
   assert.ok(maintenance.includes('installMakotoExtension(candidate, sourceInfo.version)') && maintenance.includes('makotoMotion: preload.includes(MAKOTO_MARKER)') && !maintenance.includes('installWallpaperExtension'));
   new vm.Script(maintenance, { filename: 'maintain.cjs' });
   fs.writeFileSync(path.join(stage, 'maintain.cjs'), maintenance);

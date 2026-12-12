@@ -512,15 +512,15 @@ html[data-makoto-ui] [data-main-content-body] .bg-background.h-full:has([data-te
   to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
 }
 
-html[data-makoto-ui] .agy-shell [data-testid="sidebar-navigation-items"] > :is([data-testid="automations-button"],a[href="/customizations"]) {
+html[data-makoto-ui] .agy-shell [data-testid="sidebar-navigation-items"] :is([data-testid="automations-button"],[data-testid="plugins-button"],a[href="/customizations"]) {
   transition: background-color 160ms ease, border-inline-start-color 160ms ease, color 150ms ease, box-shadow 170ms ease, transform 160ms cubic-bezier(.18,.82,.25,1);
 }
-html[data-makoto-ui] .agy-shell [data-testid="sidebar-navigation-items"] > :is([data-testid="automations-button"],a[href="/customizations"]):hover {
+html[data-makoto-ui] .agy-shell [data-testid="sidebar-navigation-items"] :is([data-testid="automations-button"],[data-testid="plugins-button"],a[href="/customizations"]):hover {
   transform: translateX(3px);
 }
-html[data-makoto-ui] .agy-shell [data-testid="sidebar-navigation-items"] > :is([data-testid="automations-button"],a[href="/customizations"]):is(.active,[aria-current="page"]),
-html[data-makoto-ui] .agy-shell[data-makoto-view="automations"] [data-testid="sidebar-navigation-items"] > [data-testid="automations-button"],
-html[data-makoto-ui] .agy-shell[data-makoto-view="customizations"] [data-testid="sidebar-navigation-items"] > a[href="/customizations"] {
+html[data-makoto-ui] .agy-shell [data-testid="sidebar-navigation-items"] :is([data-testid="automations-button"],[data-testid="plugins-button"],a[href="/customizations"]):is(.active,[aria-current="page"]),
+html[data-makoto-ui] .agy-shell[data-makoto-view="automations"] [data-testid="sidebar-navigation-items"] [data-testid="automations-button"],
+html[data-makoto-ui] .agy-shell[data-makoto-view="customizations"] [data-testid="sidebar-navigation-items"] :is([data-testid="plugins-button"],a[href="/customizations"]) {
   background: #245082; border-inline-start-color: #79efff; color: white;
   transform: translateX(2px);
   box-shadow: inset 3px 0 #79efff, 0 0 10px rgb(88 232 255 / 20%);
