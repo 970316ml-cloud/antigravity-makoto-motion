@@ -17,28 +17,6 @@
   function mark(p) {
     p.toggleAttribute('data-makoto-long-prose', p.textContent.trim().length >= 320);
   }
-  function localizeHome(home) {
-    const heading = home.querySelector('.home-greeting-title');
-    const text = heading?.firstChild;
-    if (text?.nodeType === 3 && !text.nextSibling) {
-      const source = text.data;
-      const translated = source
-        .replace(/^Welcome back(?:, (.+))?\. Where should we pick up\?$/, (_, name) =>
-          (name ? '欢迎回来，' + name : '欢迎回来') + '\n从哪儿接着聊？')
-        .replace(/^Good to see you(?:, (.+))?\. What's next\?$/, (_, name) =>
-          (name ? '又见面了，' + name : '又见面了') + '\n接下来想做什么？')
-        .replace(/^Hey (.+), what should we build today\?$/, (_, name) =>
-          (name === 'there' ? '你好' : '你好，' + name) + '\n今天一起做点什么？');
-      if (source !== translated) text.data = translated;
-      heading.toggleAttribute('data-makoto-welcome', translated.includes('\n'));
-    }
-    const bar = home.querySelector('[data-testid="input-box-bottom-toolbar"]');
-    if (!bar) return;
-    const device = bar.querySelector('[data-testid="location-selector-trigger"] > .truncate');
-    const checkout = bar.querySelector('[aria-label="选择环境"] > .truncate');
-    if (device?.textContent === 'This Computer') device.textContent = '本机';
-    if (checkout?.textContent === 'Local Checkout') checkout.textContent = '本地工作区';
-  }
   function drawP3Splash(ctx, w, h, t, cfg) {
     const ox = cfg.ox, oy = cfg.oy, baseR = cfg.baseR;
     const seed = cfg.seed || 0;
@@ -334,12 +312,12 @@
     };
   }
   function mount() {
-    webFrame.insertCSS(/* MAKOTO_CSS */);
+    webFrame.insertCSS('makoto:stylesheet');
     document.documentElement.setAttribute('data-makoto-ui', '');
     let resumeFrame = 0;
     const root = document.documentElement;
     const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-    const portraitUrl = /* MAKOTO_PORTRAIT */;
+    const portraitUrl = 'makoto:portrait-idle';
     let portrait, cachedPortrait = null, dive, sweep, conversation, entrance, pendingEntrance = false, transitionRaf = 0;
     let calendar, clockTimer;
     function updateCalendar() {
@@ -349,11 +327,12 @@
       const pad = value => String(value).padStart(2, '0');
       const date = pad(now.getMonth() + 1) + '/' + pad(now.getDate());
       if (calendar.textContent !== date) calendar.textContent = date;
-      calendar.dataset.weekday = calendar.lang === 'zh' ? '周' + '日一二三四五六'[now.getDay()] :
-        ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'][now.getDay()];
+      calendar.lang = root.lang || 'en';
+      calendar.dataset.weekday = now.toLocaleDateString(calendar.lang, { weekday: 'short' }).toUpperCase();
       calendar.dataset.clock = pad(now.getHours()) + ':' + pad(now.getMinutes());
       clockTimer = setTimeout(updateCalendar, 60000 - now.getSeconds() * 1000 - now.getMilliseconds());
     }
+    new MutationObserver(updateCalendar).observe(root, { attributes: true, attributeFilter: ['lang'] });
     let pendingFrom = null, hydrationLockUntil = 0, needsContentReveal = false, expectedCascadeId = null;
     let splashSeed = 1, chatSplash = null, settingsSplash = null;
     const chatAnims = [];
@@ -633,16 +612,10 @@
       const home = area?.querySelector('.agy-home');
       const isHome = Boolean(home);
       if (home && layer) {
-        const chinese = document.documentElement.lang.startsWith('zh') ||
-          /新建会话|开启新会话/.test(document.querySelector('[data-testid="new-conversation-button"]')?.textContent) ||
-          !!home.querySelector('[data-testid="add-context-button"][aria-label="添加上下文"]');
-        if (chinese) localizeHome(home);
-        const lang = chinese ? 'zh' : 'en';
-        if (calendar?.parentNode !== layer || calendar.lang !== lang) {
+        if (calendar?.parentNode !== layer) {
           calendar?.remove();
           calendar = document.createElement('time');
           calendar.setAttribute('data-makoto-calendar', '');
-          calendar.lang = lang;
           layer.append(calendar);
           updateCalendar();
         }

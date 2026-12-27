@@ -8,9 +8,7 @@ const vm = require('node:vm');
 const { watchHubWindows } = require('../theme/window-events.cjs');
 
 // Exercise the real preload gate before DOMContentLoaded, without decoding any art.
-const renderer = new vm.Script(fs.readFileSync(path.join(__dirname, '../theme/renderer.js'), 'utf8')
-  .replace('/* MAKOTO_PORTRAIT */', '""')
-  .replace('/* MAKOTO_CSS */', '""'));
+const renderer = new vm.Script(fs.readFileSync(path.join(__dirname, '../theme/renderer.js'), 'utf8'));
 
 function mounts(url, remote = false, frame = false) {
   let count = 0;
