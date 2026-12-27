@@ -1,107 +1,73 @@
 # Antigravity · 结城理独立动效版
 
-适用于 Windows 版 Antigravity 2.34.0 至 2.40.0。支持官方英文版、已汉化的客户端，以及本机的 `AntigravityChineseAuto` 自动维护模式。
+适用于 Windows 版 Antigravity，已在 2.43.1 的官方程序副本上验证安装与还原。主题保留官方菜单和更新流程。要换语言，请在 Antigravity 设置中选择 **简体中文、繁體中文或 English**，无需重装主题。
 
-![2.40 浅色首页预览，使用示例项目和昵称](./首页预览.png)
+![结城理浅色首页，使用示例项目和昵称](./首页预览.png)
 
-[深色首页](./深色首页预览.png) · [水花转场](./P3R水花60fps预览.gif) · [会话立绘](./会话立绘动作预览.gif) · [头像眨眼](./头像眨眼预览.gif) · [自动化与插件](./自动化与定制立绘动效预览.gif)
+[深色首页](./深色首页预览.png) · [侧栏蓝蝶](./侧栏蓝蝶实机.gif) · [水花转场](./P3R水花60fps预览.gif) · [会话立绘](./会话立绘动作预览.gif) · [头像眨眼](./头像眨眼预览.gif) · [自动化与插件](./自动化与定制立绘动效预览.gif)
 
-## 2.40 界面
+预览沿用 2.40 版截图与动图。问候语、工具栏和菜单文字以当前客户端为准。
 
-- **首页**采用钴蓝斜切背景、结城理名牌和双行中文问候。日期与时间按本机时钟更新，窗口较小时自动收起。英文界面保留英文问候。
-- **聊天**保留半透明动态立绘。五种头像随回复轮换，最新回复和鼠标指向的头像会眨眼。长回复的代码、表格和列表使用完整正文宽度。
-- **导航和功能页**保留侧栏蓝蝶、切换时的水花、自动化水下立绘、插件塔罗立绘和设置页的 `SYSTEM` 画面。右侧浏览器与聊天画布分开着色。
-- **减少动态效果**时显示静态立绘。窗口隐藏后暂停视频与时钟，重新显示时同步时间。
+## 界面
+
+- **首页**保留钴蓝斜切背景、结城理名牌和蓝蝶。日期与时间取自本机，星期跟随界面语言切换。窗口较小时自动收起时钟。
+- **聊天**使用半透明动态立绘。五种头像随回复轮换，最新回复和鼠标指向的头像会眨眼。长回复中的代码、表格与列表保留正文宽度。
+- **导航和功能页**保留水花转场、自动化水下立绘、插件塔罗立绘和设置页的 `SYSTEM` 画面。
+- 系统开启**减少动态效果**后改用静态立绘。窗口隐藏时暂停视频与时钟，重新显示时同步时间。
 
 ## 安装
 
-需要 Windows 版 Antigravity 和 Node.js 18 或更高版本。可用 `winget install OpenJS.NodeJS.LTS` 安装 Node.js。
+需要 Node.js 18 或更高版本，可用 `winget install OpenJS.NodeJS.LTS` 安装。请在有权限修改客户端安装目录的账户下操作。
 
-1. 完整解压主题包，保留 `theme` 目录。也可从[项目仓库](https://github.com/970316ml-cloud/antigravity-makoto-motion)获取源码。
-2. 保存正在编辑的内容，等智能体任务结束。双击 **安装结城理动效版.cmd**。已装旧版时可以直接重装。
-3. 安装器会尝试正常关闭并重新打开客户端。如果仍驻留在托盘，先从托盘退出，再运行安装器。
+1. 将整个主题包解压到新目录，保留脚本和 `theme` 目录的相对位置。
+2. 保存工作，等任务与官方更新结束，从托盘完全退出 Antigravity。
+3. 双击 **安装结城理动效版.cmd**。看到 `standalone / install` 后，用原来的官方快捷方式启动客户端。
 
-有多个安装目录时，用 PowerShell 指定目标。卸载时在命令末尾加 `-Restore`。
-
-```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Install-Theme.ps1 -InstallDir "D:\Apps\Antigravity"
-```
-
-## 更新与还原
-
-| 客户端 | 更新后 | 恢复安装前界面 |
-| --- | --- | --- |
-| 官方英文版 | 官方更新替换程序文件后重新安装主题 | 双击 **卸载并恢复原版界面.cmd** |
-| 第三方社区汉化版 | 先卸载主题，再更新汉化，最后重装主题 | 双击 **卸载并恢复原版界面.cmd**，还原原来的汉化包 |
-| 个人自动汉化版 | 兼容的版本由现有维护流程依次应用汉化和主题 | 双击 **恢复纯汉化界面.cmd**，保留汉化并关闭主题补装 |
-
-自动维护模式要求客户端位于 `%LOCALAPPDATA%\Programs\antigravity`，并已安装 `AntigravityChineseAuto`。它沿用原来的快捷方式、更新回调与维护任务。主题包本身不创建定时任务。
-
-已在自动维护模式下安装主题时，可在解压目录运行下面的命令，保留当前窗口和会话。新版会在完全退出后的下一次维护时生效。只收进托盘会继续使用当前版本。若在等待期间卸载主题，更新会一并取消。
+如果有多套客户端或使用自定义目录，请在解压目录打开 PowerShell，指定含 `Antigravity.exe` 的目录。卸载时对同一目录使用 `-Restore`。
 
 ```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Install-Theme.ps1 -OnNextStart
+$client = Read-Host 'Antigravity 安装目录'
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Install-Theme.ps1 -InstallDir $client
 ```
 
-如果主题仍启用、汉化与更新接入完整、当前文件与登记的纯汉化备份逐字节一致，下一次维护会补回缺失的主题。客户端运行时会等待。主动卸载后保持纯汉化。检测到外部改动时，先确认所用补丁和版本，保留已有备份。
+## 旧版迁移与更新
 
-## 兼容验证
+- **已安装独立版**且安装记录和原版备份完整时，退出客户端后直接运行新版安装脚本。脚本从原版备份重新生成主题。
+- **旧版由其他工具维护**时，请按原工具说明停用定时维护和启动挂钩，卸下旧补丁。必要时用同版官方安装程序修复。确认官方客户端能正常启动、切换语言，再退出并安装主题。请勿把旧包文件混入新目录。
+- **官方更新后**，若主题被替换，等更新结束后按安装步骤重装。新安装使用更新后的程序作为还原起点。若新版的程序结构发生变化导致安装被拒绝，请保留官方版本，等待主题适配。
 
-2.40.0 的本地窗口使用 HTTP，2.39.0 使用 HTTPS。主题在两种协议下都只加载到本机主界面。2.40.0 的回复新增了一层容器，头像随实际正文框定位。
+## 卸载与还原
 
-- 2.39.0、2.40.0 的官方包副本均验证了独立版安装、还原和自动汉化更新衔接。
-- 运行 `node --test tests/hub.test.cjs` 可检查两种本地地址、远程窗口和嵌入框架的加载条件。
-- 第三方汉化的兼容性取决于其对 `app.asar` 的改动。安装器按安装目录、版本和归档内容绑定备份，遇到不匹配会停止。
+完全退出 Antigravity，双击 **卸载并恢复原版界面.cmd**，或对上面选定的目录运行下面的命令。
 
----
-
-## 随附小工具说明（`WindowTransitions.exe`）
-
-为了消除 Windows 窗口最小化/还原时的系统残影，主题内置了一个可选的 23 行 C# 辅助小工具（源码位于 [theme/WindowTransitions.cs](./theme/WindowTransitions.cs)，仅调用 Windows 原生 DWM 接口关闭窗口过渡动画，无任何联网或第三方依赖）：
-
-- **重编译脚本**：双击或在 PowerShell 运行 [build-helper.ps1](./build-helper.ps1) 即可用 Windows 自带的 C# 编译器从源码重新生成。
-- **编译命令**：
-  ```powershell
-  C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe /nologo /target:winexe /optimize+ /out:theme\WindowTransitions.exe theme\WindowTransitions.cs
-  ```
-- **当前版本文件校验（SHA-256，记录于 [theme/WindowTransitions.sha256](./theme/WindowTransitions.sha256)）**：
-  `9ed843c4940528844de2a8d81f43bb49fc733f9d60dc8d5fce13447731f893f5`
-- **可随时删掉**：客户端启动前会核对该文件的 SHA-256；如果你不需要它或直接删掉 `WindowTransitions.exe`，主题只会跳过“关闭系统窗口缩放动画”这一步，**所有界面主题与结城理动效均照常工作**。
-
----
-
-## 文件夹里有什么
-
-```text
-antigravity-makoto-motion/
-├── 安装结城理动效版.cmd           # 双击一键安装主题
-├── 卸载并恢复原版界面.cmd         # 双击卸载主题、还原安装前状态（原版/社区汉化适用）
-├── 恢复纯汉化界面.cmd             # 双击恢复纯中文界面（AntigravityChineseAuto 适用）
-├── 使用说明.txt                   # 简明文本版使用说明
-├── Install-Theme.ps1              # 安装、备份、回滚与卸载主脚本
-├── prepare.cjs                    # 主题打包、备份校验与文件完整性检查脚本
-├── chinese-auto-compat.cjs        # AntigravityChineseAuto 2.39.0+ 托盘锚点兼容修补模块
-├── build-helper.ps1               # 从源码重新编译 WindowTransitions.exe 的脚本
-├── window-hook.cjs                # 自动汉化模式下的窗口事件挂载辅助
-├── update-extension.txt           # 自动汉化模式下的更新衔接模板
-├── tests/hub.test.cjs             # 本机主窗口加载条件测试
-└── theme/
-    ├── makoto.css                 # 主界面、侧边栏、聊天气泡与设置面板配色样式
-    ├── motion.css                 # 立绘呼吸、蓝蝶振翅、水波浮动与 5 种头像眨眼动画
-    ├── pages.css                  # 自动化、个性化定制、右键菜单与右侧分栏样式
-    ├── renderer.js                # 页面切换转场、Canvas 实时水花与头像轮换逻辑
-    ├── asar.cjs                   # 零依赖 ASAR 归档读写工具
-    ├── patch.cjs                  # 主题注入脚本
-    ├── window-events.cjs          # 窗口还原防白屏与辅助工具校验脚本
-    ├── WindowTransitions.cs       # 窗口过渡动画关闭工具 C# 源码
-    ├── WindowTransitions.exe      # 上述源码编译出的可选辅助程序
-    ├── WindowTransitions.sha256   # 辅助程序的 SHA-256 校验值
-    └── art/                       # 结城理动态立绘视频、5 种眨眼头像与 UI 贴图素材
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Install-Theme.ps1 -InstallDir $client -Restore
 ```
 
----
+安装器将原始 `resources/app.asar` 保存在 `%LOCALAPPDATA%\Programs\AntigravityMakotoMotion\backups`，按安装目录、版本和原始文件内容区分。还原会核对安装记录、当前文件和备份，保留原版备份。若官方更新已恢复原版，无需再次卸载。
+
+遇到备份缺失、文件已被修改或版本不匹配时，请保留现有文件，使用对应版本的官方安装程序修复，勿跨版本复制 `app.asar`。若安装意外中断并留下 `transaction.json`，请先保留其中列出的备份和暂存目录，核对恢复路径后再处理。
+
+## 验证
+
+安装器只在 `dist/main.js` 注册主题窗口事件，并在 `dist/preload.js` 末尾加载外观和动效。官方问候语、工具栏文字与语言选择由客户端管理。
+
+在项目根目录运行 `node --test tests/hub.test.cjs`，可检查本机主窗口、远程工作区和嵌入框架的加载条件。
+
+Windows 上可用同版干净的 `Antigravity.exe` 与 `resources/app.asar` 测试真实安装入口。脚本复制这两个文件到一个新目录，隔离主题状态，依次执行安装、重装与还原。测试保留副本，便于核对结果。
+
+```powershell
+$stock = Read-Host '未安装主题的官方程序目录'
+$testDir = Join-Path $env:TEMP ("makoto-test-" + [guid]::NewGuid())
+node .\tests\verify-install.cjs $stock $testDir
+```
+
+测试会逐项比较归档内容，检查主进程、预加载、菜单、更新器和协议处理脚本的语法，并核对还原后的归档与原文件逐字节一致。
+
+## 可选窗口工具
+
+[WindowTransitions.exe](./theme/WindowTransitions.exe) 通过 Windows DWM 接口关闭窗口最小化和还原时的过渡动画，以减少残影。安装包提供 [C# 源码](./theme/WindowTransitions.cs)、[重编译脚本](./build-helper.ps1) 和 [SHA-256 校验值](./theme/WindowTransitions.sha256)。工具缺失或校验失败时，主题跳过这一步，界面与立绘动效仍可使用。
 
 ## 代码与美术素材声明
 
-- **代码部分**：本仓库中的安装与卸载脚本（`*.ps1`、`*.cmd`）、构建脚本（`*.cjs`）、前端动效与样式代码（`renderer.js`、`*.css`）以及 `WindowTransitions.cs` 均为本项目编写的实现代码。
-- **美术素材（`theme/art/`）**：`theme/art/` 中的角色立绘、Spine 动作视频（`portrait-idle.webm`）、5 种眨眼头像、名牌/阿卡纳/蓝蝶/命令牌等贴图提取自《女神异闻录 3 Reload》社区模组 `P3Makoto`（结城理-储君）及原作相关美术资源。**列出素材来源仅作致谢，不代表拥有这些第三方美术资源的公开再分发授权**；本仓库素材仅供个人非商业学习与本地主题体验，若需公开二次分发打包文件，请先取得原作者/权利人授权或替换为自制素材。
+安装脚本、构建工具、前端动效与样式、窗口工具源码由本项目编写。`theme/art/` 中的角色立绘、动作视频、五种头像及名牌、阿卡纳、蓝蝶等贴图来自《女神异闻录 3 Reload》社区模组 `P3Makoto`（结城理-储君）及原作相关美术资源。素材仅供个人非商业学习与本地主题体验。公开二次分发前请取得作者或权利人授权，或换用自制素材。

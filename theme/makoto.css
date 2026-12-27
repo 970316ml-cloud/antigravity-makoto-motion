@@ -126,10 +126,11 @@
   font-weight: 650;
   letter-spacing: -.035em;
 }
-[data-makoto-chat] .home-greeting-title[data-makoto-welcome] {
+[data-makoto-chat] .home-greeting-title:lang(zh) {
   color: var(--mk-caption);
   white-space: pre-line;
   text-wrap: wrap;
+  word-break: keep-all;
   font-size: clamp(15px, 1.8cqw, 23px);
   line-height: 1.85;
   letter-spacing: .04em;
@@ -194,7 +195,7 @@
       border-radius: 5px !important;
       &:enabled:is(:hover,[aria-expanded="true"]) { background-color: var(--mk-slope); }
     }
-    & :is([data-testid="add-context-button"],[aria-label="Record voice memo"]) {
+    & :is([data-testid="add-context-button"],[data-testid="chat-composer-mic"]) {
       color: var(--mk-accent);
       &:enabled:hover { background: var(--mk-back); }
     }
@@ -251,13 +252,13 @@ html[data-makoto-ui] .agy-shell .agy-sidebar-row[data-selected="true"] {
 }
 @container makoto-chat (max-width: 480px) {
   [data-makoto-chat] [data-testid="home-greeting"] { width: 62%; }
-  [data-makoto-chat] .home-greeting-title[data-makoto-welcome]::first-line { font-size: clamp(21px, 6cqw, 25px); }
+  [data-makoto-chat] .home-greeting-title:lang(zh)::first-line { font-size: clamp(21px, 6cqw, 25px); }
   [data-makoto-chat] .surface-composer .surface-composer-card { padding-inline: 4px; }
 }
 @media (max-height: 540px) {
   html[data-makoto-ui] .agy-shell [data-testid="sidebar-navigation-items"]::before { display: none; }
   [data-makoto-chat] [data-testid="home-greeting"]::before { width: 130px; margin-bottom: 2px; }
-  [data-makoto-chat] .home-greeting-title[data-makoto-welcome]::after { display: none; }
+  [data-makoto-chat] .home-greeting-title:lang(zh)::after { display: none; }
 }
 @media (max-height: 670px) {
   [data-makoto-calendar] { display: none; }
